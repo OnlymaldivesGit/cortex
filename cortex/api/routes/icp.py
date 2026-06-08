@@ -68,7 +68,7 @@ async def get_icp(
     return _to_out(await _fetch_icp(customer_id, db, request))
 
 
-@router.post("/", response_model=ICPOut, status_code=201)
+@router.post("", response_model=ICPOut, status_code=201)
 async def create_icp(
     body: ICPConfig,
     request: Request,

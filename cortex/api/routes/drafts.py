@@ -92,7 +92,7 @@ def _build_draft_out(d: DraftEmailModel, co: Company) -> DraftOut:
 
 # ── Endpoints ────────────────────────────────────────────────────────────────
 
-@router.get("/", response_model=list[DraftOut])
+@router.get("", response_model=list[DraftOut])
 async def list_drafts(
     request: Request,
     status: DraftStatus | None = Query(None),

@@ -28,7 +28,7 @@ app = FastAPI(title="Cortex API", version="1.0.0", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173"],
+    allow_origins=["*"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -111,11 +111,11 @@ async def global_exception_handler(request: Request, exc: Exception) -> JSONResp
     )
 
 
-app.include_router(triggers.router, prefix="/triggers", tags=["triggers"])
-app.include_router(drafts.router, prefix="/drafts", tags=["drafts"])
-app.include_router(icp.router, prefix="/icp", tags=["icp"])
-app.include_router(health.router, tags=["health"])
-app.include_router(pipeline.router, prefix="/pipeline", tags=["pipeline"])
+app.include_router(triggers.router, prefix="/api/triggers", tags=["triggers"])
+app.include_router(drafts.router, prefix="/api/drafts", tags=["drafts"])
+app.include_router(icp.router, prefix="/api/icp", tags=["icp"])
+app.include_router(health.router, prefix="/api", tags=["health"])
+app.include_router(pipeline.router, prefix="/api/pipeline", tags=["pipeline"])
 
 # ── Production SPA static file serving ──────────────────────────────────────
 import os
@@ -128,6 +128,14 @@ _DIST = Path(__file__).parent.parent / "frontend" / "dist"
 if _DIST.exists():
     app.mount("/assets", StaticFiles(directory=_DIST / "assets"), name="assets")
 
-    @app.get("/{full_path:path}", include_in_schema=False)
-    async def spa_fallback(full_path: str) -> FileResponse:
+    @app.get("/", include_in_schema=False)
+    async def serve_root() -> FileResponse:
+        return FileResponse(_DIST / "index.html")
+
+    @app.get("/dashboard", include_in_schema=False)
+    @app.get("/triggers", include_in_schema=False)
+    @app.get("/drafts", include_in_schema=False)
+    @app.get("/pipeline", include_in_schema=False)
+    @app.get("/icp", include_in_schema=False)
+    async def serve_spa_routes() -> FileResponse:
         return FileResponse(_DIST / "index.html")

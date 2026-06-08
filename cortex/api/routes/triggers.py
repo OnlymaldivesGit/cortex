@@ -91,7 +91,7 @@ def _build_trigger_out(te: TriggerEvent, co: Company) -> TriggerOut:
 
 # ── Endpoints ────────────────────────────────────────────────────────────────
 
-@router.get("/", response_model=list[TriggerOut])
+@router.get("", response_model=list[TriggerOut])
 async def list_triggers(
     request: Request,
     status: TriggerStatus | None = Query(None),

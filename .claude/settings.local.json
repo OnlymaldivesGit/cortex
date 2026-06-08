@@ -2,7 +2,9 @@
   "permissions": {
     "allow": [
       "Bash(npm install *)",
-      "Bash(grep -v '\\\\.pyc$')"
+      "Bash(grep -v '\\\\.pyc$')",
+      "Bash(chmod +x *)",
+      "Bash(npm run *)"
     ]
   }
 }

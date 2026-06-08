@@ -1,3 +1,7 @@
+import sys
+import os
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
 """
 End-to-end smoke test for the Cortex pipeline.
 Runs outside Celery — calls each layer directly.
@@ -7,7 +11,6 @@ Usage:
     python scripts/test_pipeline.py
 """
 import asyncio
-import sys
 
 
 async def main() -> None:
@@ -76,7 +79,7 @@ async def main() -> None:
     from generation.pipeline import run_generation_pipeline
 
     draft = await run_generation_pipeline(
-        trigger_id=best.trigger.trigger_id,
+        trigger=best.trigger,
         customer_id="default",
     )
 

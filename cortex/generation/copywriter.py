@@ -1,7 +1,7 @@
 import asyncio
+import json
 
-import google.generativeai as genai
-import instructor
+from groq import Groq
 from langsmith import traceable
 
 from core.config import settings
@@ -21,14 +21,6 @@ _BANNED_PHRASES = [
 ]
 
 
-def _make_gemini_client() -> instructor.Instructor:
-    genai.configure(api_key=settings.GEMINI_API_KEY)
-    return instructor.from_gemini(
-        client=genai.GenerativeModel(model_name="gemini-1.5-flash"),
-        mode=instructor.Mode.GEMINI_JSON,
-    )
-
-
 @traceable(name="copywriter_agent")
 async def run_copywriter(
     hook: Hook,
@@ -37,7 +29,7 @@ async def run_copywriter(
     company_name: str,
     trigger_id: str,
 ) -> DraftEmail:
-    client = _make_gemini_client()
+    client = Groq(api_key=settings.GROQ_API_KEY)
 
     banned = ", ".join(f'"{p}"' for p in _BANNED_PHRASES)
     prompt = (
@@ -52,16 +44,36 @@ async def run_copywriter(
         f"Why it matters: {hook.why_it_matters}\n"
         f"Outreach angle: {hook.outreach_angle}\n\n"
         f"PROSPECT: {prospect_name}, {prospect_role} at {company_name}\n\n"
-        f"Return a DraftEmail. Set trigger_id to {trigger_id!r}, "
+        f"You must return a JSON object with exactly this structure "
+        f"(no wrapper keys, fields at root level):\n"
+        f"{{\n"
+        f"  \"subject\": \"email subject line under 8 words\",\n"
+        f"  \"body\": \"email body under 80 words\",\n"
+        f"  \"word_count\": 45,\n"
+        f"  \"trigger_id\": \"<trigger_id value passed to you>\",\n"
+        f"  \"prospect_name\": \"name of the prospect\",\n"
+        f"  \"prospect_role\": \"role of the prospect\",\n"
+        f"  \"company_name\": \"name of the company\",\n"
+        f"  \"hook_used\": \"the specific fact you referenced in the email\"\n"
+        f"}}\n\n"
+        f"Set trigger_id to {trigger_id!r}, "
         f"word_count to the actual word count of the body only, "
-        f"hook_used to the hook fact verbatim."
+        f"hook_used to the hook fact verbatim.\n\n"
+        f"Respond with a valid JSON object only. No wrapper keys."
     )
 
-    result: DraftEmail = await asyncio.to_thread(
+    response = await asyncio.to_thread(
         client.chat.completions.create,
-        response_model=DraftEmail,
+        model="llama-3.3-70b-versatile",
         messages=[{"role": "user", "content": prompt}],
+        response_format={"type": "json_object"},
     )
+    content = response.choices[0].message.content
+    parsed = json.loads(content)
+    if "DraftEmail" in parsed:
+        parsed = parsed["DraftEmail"]
+    content = json.dumps(parsed)
+    result = DraftEmail.model_validate_json(content)
 
     logger.info("copywriter_done", extra={"trigger_id": trigger_id, "word_count": result.word_count})
     return result

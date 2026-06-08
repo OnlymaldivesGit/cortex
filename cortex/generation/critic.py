@@ -1,8 +1,7 @@
 import asyncio
 import uuid
 
-import google.generativeai as genai
-import instructor
+from groq import Groq
 from langsmith import traceable
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -15,14 +14,6 @@ from generation.schemas import CriticOutput
 logger = get_logger(__name__)
 
 
-def _make_gemini_client() -> instructor.Instructor:
-    genai.configure(api_key=settings.GEMINI_API_KEY)
-    return instructor.from_gemini(
-        client=genai.GenerativeModel(model_name="gemini-1.5-flash"),
-        mode=instructor.Mode.GEMINI_JSON,
-    )
-
-
 @traceable(name="critic_agent")
 async def run_critic(
     context_block: str,
@@ -30,7 +21,7 @@ async def run_critic(
     trigger_id: str,
     db: AsyncSession,
 ) -> CriticOutput | None:
-    client = _make_gemini_client()
+    client = Groq(api_key=settings.GROQ_API_KEY)
 
     prompt = (
         f"You are an expert B2B sales researcher analyzing company signals.\n\n"
@@ -43,14 +34,36 @@ async def run_critic(
         f"- why_it_matters: why this fact signals a pain or initiative\n"
         f"- outreach_angle: how an AI/ML infrastructure vendor could address this\n\n"
         f"If you cannot find 2 grounded hooks with confidence >= 0.7, "
-        f"return an empty hooks list and populate rejection_reason."
+        f"return an empty hooks list and populate rejection_reason.\n\n"
+        f"You must return a JSON object with exactly this structure:\n"
+        f"{{\n"
+        f"  \"hooks\": [\n"
+        f"    {{\n"
+        f"      \"hook\": \"specific verifiable fact from the context\",\n"
+        f"      \"why_it_matters\": \"what pain or moment this signals\",\n"
+        f"      \"outreach_angle\": \"how to connect this to an AI/ML vendor's product\"\n"
+        f"    }}\n"
+        f"  ],\n"
+        f"  \"best_hook_index\": 0,\n"
+        f"  \"confidence\": 0.85,\n"
+        f"  \"rejection_reason\": null\n"
+        f"}}\n\n"
+        f"Rules:\n"
+        f"- hooks must contain exactly 2 items\n"
+        f"- best_hook_index must be 0 or 1\n"
+        f"- confidence must be a float between 0.0 and 1.0\n"
+        f"- rejection_reason must be null if confidence >= 0.7, or a string if < 0.7\n"
+        f"- Respond with a valid JSON object only."
     )
 
-    result: CriticOutput = await asyncio.to_thread(
+    response = await asyncio.to_thread(
         client.chat.completions.create,
-        response_model=CriticOutput,
+        model="llama-3.3-70b-versatile",
         messages=[{"role": "user", "content": prompt}],
+        response_format={"type": "json_object"},
     )
+    content = response.choices[0].message.content
+    result = CriticOutput.model_validate_json(content)
 
     if result.confidence < 0.7:
         logger.info("critic_rejected", extra={"trigger_id": trigger_id, "reason": result.rejection_reason})

@@ -9,6 +9,8 @@ class Settings(BaseSettings):
     BING_SEARCH_API_KEY: str = ""
     LANGSMITH_API_KEY: str = ""
     UPSTASH_REDIS_URL: str = ""
+    UPSTASH_REDIS_TOKEN: str = ""
+    UPSTASH_REDIS_CELERY_URL: str = ""
     DATABASE_URL: str = "postgresql+asyncpg://cortex:cortex@localhost:5432/cortex"
     LANGCHAIN_TRACING_V2: bool = True
     LANGCHAIN_PROJECT: str = "cortex"

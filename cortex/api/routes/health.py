@@ -47,7 +47,8 @@ async def _check_db(db: AsyncSession) -> ServiceStatus:
 async def _check_redis() -> ServiceStatus:
     t0 = time.perf_counter()
     try:
-        async with httpx.AsyncClient(timeout=3) as client:
+        headers = {"Authorization": f"Bearer {settings.UPSTASH_REDIS_TOKEN}"}
+        async with httpx.AsyncClient(timeout=3, headers=headers) as client:
             resp = await client.get(f"{settings.UPSTASH_REDIS_URL}/ping")
             resp.raise_for_status()
         return ServiceStatus(status="ok", latency_ms=round((time.perf_counter() - t0) * 1000, 2))

@@ -21,7 +21,8 @@ async def _redis_set_nx(hash_key: str) -> bool:
     """Returns True if the key was newly set (not a duplicate)."""
     url = f"{settings.UPSTASH_REDIS_URL}/set/{hash_key}/1"
     params = {"nx": "", "ex": str(_TTL_SECONDS)}
-    async with httpx.AsyncClient(timeout=10) as client:
+    headers = {"Authorization": f"Bearer {settings.UPSTASH_REDIS_TOKEN}"}
+    async with httpx.AsyncClient(timeout=10, headers=headers) as client:
         resp = await client.get(url, params=params)
         resp.raise_for_status()
         return resp.json().get("result") == "OK"

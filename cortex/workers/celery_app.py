@@ -10,8 +10,8 @@ logger = get_logger(__name__)
 
 celery_app = Celery(
     "cortex",
-    broker=settings.UPSTASH_REDIS_URL,
-    backend=settings.UPSTASH_REDIS_URL,
+    broker="rediss://:gQAAAAAAATyHAAIgcDFjMWVmODBlMTExZWY0MWMwYTM4OGYzZmU1MjM5ZGZiMg@pure-donkey-81031.upstash.io:6379?ssl_cert_reqs=CERT_NONE",
+    backend="rediss://:gQAAAAAAATyHAAIgcDFjMWVmODBlMTExZWY0MWMwYTM4OGYzZmU1MjM5ZGZiMg@pure-donkey-81031.upstash.io:6379?ssl_cert_reqs=CERT_NONE",
 )
 
 celery_app.conf.update(
